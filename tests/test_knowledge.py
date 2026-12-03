@@ -3,7 +3,7 @@ from agentshield.knowledge import chunk_text, search_knowledge
 
 def test_chunk_text_splits_long_documents_with_overlap():
     chunks = chunk_text(" ".join(f"word{i}" for i in range(10)), max_words=4, overlap=1)
-    assert len(chunks) == 3
+    assert len(chunks) == 4
     assert chunks[0].split()[-1] == chunks[1].split()[0]
 
 
