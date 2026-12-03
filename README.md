@@ -17,9 +17,9 @@ Both workflows have separate knowledge scopes, user context and permissions, but
 Every protected tool call must pass through the gateway. The agent cannot authorize itself or bypass policy. The gateway validates identity, role, tool, arguments and resource scope; applies default-deny rules; requires approval for configured sensitive actions; inspects outputs; enforces execution limits; and records redacted audit events.
 
 ## Current implementation status
-The repository currently contains the Phase 1 FastAPI gateway foundation, controlled local tools, request validation, deterministic output-driven agent path, SQLite audit logging with redaction, automated tests, Dockerfile and Docker Compose configuration.
+The repository contains the Phase 1 FastAPI gateway foundation and Phase 2 deterministic knowledge retrieval: separate customer/employee collections, chunking, lexical ranking and source citations. Phase 1 also includes controlled local tools, request validation, a deterministic output-driven agent path, SQLite audit logging with redaction, automated tests, Dockerfile and Docker Compose configuration.
 
-RAG, customer/employee workflow separation, support-specific tools, full identity and scoped authorization, approval workflow, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
+Embedding-based semantic retrieval, support-specific tools, full trusted identity and scoped authorization, approval workflow, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
 
 ## Deployment plan
 - Required: Docker image + Docker Compose.
@@ -58,6 +58,7 @@ See `deployment/kubernetes/README.md`. Use Minikube or Kind; load the locally bu
 - `docs/ARCHITECTURE.md`
 - `docs/IMPLEMENTATION_ROADMAP.md`
 - `docs/PHASE1_ACCEPTANCE.md`
+- `docs/PHASE2_ACCEPTANCE.md`
 - `docs/DIFF_FROM_ORIGINAL_PLAN.md`
 - `docs/DOCKER_DEPLOYMENT.md`
 - `docs/assets/agentshield_architecture_overview.png`
