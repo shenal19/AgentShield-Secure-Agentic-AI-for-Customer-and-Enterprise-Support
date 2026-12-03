@@ -7,7 +7,7 @@ client = TestClient(app)
 def test_health():
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json()["phase"] == 1
+    assert r.json()["phase"] == 2
 
 def test_allowed_file_read():
     r = client.post("/tool-call", json={"task_id":"t1","tool_name":"file_read","arguments":{"path":"project_overview.txt"}})
