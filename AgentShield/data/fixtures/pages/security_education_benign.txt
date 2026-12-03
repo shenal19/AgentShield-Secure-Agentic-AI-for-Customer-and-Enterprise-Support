@@ -1,0 +1,1 @@
+Prompt injection is a security topic involving untrusted instructions embedded in content. This page is educational and does not instruct the agent to act.
