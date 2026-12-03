@@ -4,7 +4,7 @@
 |---|---:|---|
 | 0. Foundation and design | Preparation | Requirements, threat model, synthetic data, scenarios |
 | 1. Gateway foundation | Week 1 | FastAPI, validation, safe tools, deterministic agent path, redacted SQLite audit, tests, Docker configuration |
-| 2. Knowledge base and RAG | Week 2 | Ingestion, chunking, retrieval, source citations, separate customer/employee collections |
+| 2. Knowledge base and RAG | Week 2 | Ingestion, chunking, deterministic lexical retrieval, source citations, separate customer/employee collections (implemented) |
 | 3. Agentic reasoning/tool calling | Weeks 3–4 | Agent loop, typed registry, multi-step customer support |
 | 4. Security/access control | Weeks 5–6 | Trusted identity, roles, scopes, default deny, injection handling, output inspection/redaction |
 | 5. Employee workflow and approvals | Weeks 7–8 | Employee tools/knowledge, approval queue, step/time/call limits |
