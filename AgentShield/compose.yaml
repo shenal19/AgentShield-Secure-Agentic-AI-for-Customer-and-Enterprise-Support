@@ -1,0 +1,29 @@
+services:
+  agentshield-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agentshield:phase1
+    container_name: agentshield-api
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - agentshield-runtime:/app/data/runtime
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  agentshield-runtime:
