@@ -1,0 +1,1 @@
+AgentShield is a local prototype for evaluating security and reliability controls around tool-using AI agents.
