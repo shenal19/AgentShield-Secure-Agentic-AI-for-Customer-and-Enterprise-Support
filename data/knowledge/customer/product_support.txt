@@ -1,0 +1,7 @@
+Customer product support knowledge
+
+Account sign-in: If a customer cannot sign in, first confirm that the email address is typed correctly. Use the password reset link on the sign-in page. Never ask a customer to share their password or one-time verification code.
+
+Demo order status: AgentShield demonstration order records are synthetic. A support response may describe only the order record returned for the authenticated demo customer. If no matching record is available, escalate to a human support representative.
+
+Returns: For this demonstration, explain the published return policy and direct the customer to human support for an eligibility decision. Do not promise a refund or initiate a payment.
