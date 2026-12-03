@@ -14,7 +14,7 @@ app = FastAPI(title="AgentShield Security Gateway", version="0.2.0", lifespan=li
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "phase": 1, "service": "agentshield-gateway"}
+    return {"status": "ok", "phase": 2, "service": "agentshield-gateway"}
 
 @app.post("/tool-call")
 def tool_call(req: ToolCallRequest):
