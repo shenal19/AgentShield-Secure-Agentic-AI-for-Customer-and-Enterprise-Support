@@ -1,0 +1,7 @@
+Employee internal IT handbook
+
+VPN troubleshooting: Confirm that the employee is using the approved VPN client and a current network connection. Ask the employee to disconnect and reconnect once. If the issue continues, collect the non-secret error message and escalate to IT.
+
+Password and access security: Employees must never share passwords, recovery codes, API keys, or one-time codes with a support assistant. Access requests must be submitted for manager and IT review. The assistant may prepare a draft request but must not grant access.
+
+Service status: AgentShield service-status examples are synthetic training data. Report only the status available from the approved internal status source and escalate uncertain incidents to IT.
