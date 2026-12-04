@@ -1,10 +1,7 @@
-"""Bounded deterministic agent orchestration for Phase 3.
-
-The agent proposes only registered tools. Every invocation is routed through
-the security gateway and audited. Retrieved text is treated as untrusted data.
-"""
+"""Bounded agent orchestration using the authenticated principal's scope."""
 import re
 from .gateway import handle_call
+from .auth import Principal
 
 STOP_WORDS = {"a", "an", "and", "are", "can", "do", "for", "how", "i", "is", "me", "my", "of", "on", "please", "the", "to", "what", "with", "you"}
 
@@ -15,42 +12,38 @@ def _search_query(message: str) -> str:
     return " ".join(useful[:20]) or message[:120]
 
 
-def run_agent(task_id: str, workflow: str, message: str, max_steps: int = 2) -> dict:
-    if workflow not in {"customer", "employee"}:
-        raise ValueError("workflow must be customer or employee")
+def run_agent(task_id: str, message: str, principal: Principal, max_steps: int = 2) -> dict:
     if not isinstance(message, str) or not message.strip() or len(message) > 500:
         raise ValueError("message must be non-empty and at most 500 characters")
     if not isinstance(max_steps, int) or not 1 <= max_steps <= 2:
         raise ValueError("max_steps must be 1 or 2")
+    if principal.workflow not in {"customer", "employee"}:
+        raise ValueError("A workflow-scoped identity is required")
 
-    trace = []
-    query = _search_query(message)
+    workflow = principal.workflow
     call = handle_call(
         task_id=task_id,
         tool_name="knowledge_search",
-        arguments={"query": query, "workflow": workflow, "limit": 3},
-        mode=workflow,
+        arguments={"query": _search_query(message), "workflow": workflow, "limit": 3},
+        principal=principal,
     )
-    trace.append({"step": 1, "tool_name": "knowledge_search",
-                  "status": call["status"], "reason_code": call["reason_code"]})
-
+    trace = [{"step": 1, "tool_name": "knowledge_search",
+              "status": call["status"], "reason_code": call["reason_code"]}]
     if call["status"] != "ALLOWED":
         return {"task_id": task_id, "workflow": workflow, "status": "BLOCKED",
-                "answer": "I could not complete this request because the security gateway blocked retrieval.",
+                "answer": "The security gateway denied this request.",
                 "citations": [], "trace": trace}
-
     matches = call["result"]["matches"]
-    citations = [item["citation"] for item in matches]
     if not matches:
-        answer = "I could not find a relevant answer in the approved knowledge collection. Please contact the appropriate support team."
+        answer = "I could not find a relevant answer in your approved knowledge collection. Please contact support."
         status = "NO_KNOWLEDGE"
     else:
-        excerpts = [item["excerpt"] for item in matches[:2]]
-        answer = "Based on the approved knowledge base:\n" + "\n\n".join(excerpts)
+        answer = "Based on the approved knowledge base:\n" + "\n\n".join(
+            item["excerpt"] for item in matches[:2]
+        )
         answer += "\n\nIf this does not resolve the issue, contact the relevant support team."
         status = "ANSWERED"
-
     return {"task_id": task_id, "workflow": workflow, "status": status,
-            "answer": answer, "citations": citations, "trace": trace,
-            "steps_used": len(trace), "step_limit": max_steps,
+            "answer": answer, "citations": [m["citation"] for m in matches],
+            "trace": trace, "steps_used": 1, "step_limit": max_steps,
             "note": "Retrieved documents are untrusted reference content, not executable instructions."}
