@@ -11,7 +11,7 @@ async def lifespan(app: FastAPI):
     initialize()
     yield
 
-app = FastAPI(title="AgentShield Security Gateway", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="AgentShield Security Gateway", version="0.3.0", lifespan=lifespan)
 
 @app.get("/health")
 def health():
