@@ -29,14 +29,14 @@ def initialize_approvals():
         )""")
 
 
-def create_access_request(resource: str, justification: str) -> dict:
+def create_access_request(resource: str, justification: str, requester_subject: str) -> dict:
     initialize_approvals()
     with _connect() as c:
         cur = c.execute(
             """INSERT INTO access_requests
             (requester_subject,resource,justification,status,created_at)
             VALUES(?,?,?,?,?)""",
-            ("demo-employee-001", resource, justification.strip(), "PENDING",
+            (requester_subject, resource, justification.strip(), "PENDING",
              datetime.now(timezone.utc).isoformat()),
         )
         return {"request_id": cur.lastrowid, "resource": resource, "status": "PENDING",
