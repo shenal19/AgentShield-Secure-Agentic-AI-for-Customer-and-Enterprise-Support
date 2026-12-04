@@ -33,7 +33,7 @@ def _validate_knowledge_search(args):
         raise ValueError("query must be non-empty and at most 300 characters")
     if args["workflow"] not in {"customer", "employee"}:
         raise ValueError("workflow must be customer or employee")
-    if not isinstance(args["limit"], int) or not 1 <= args["limit"] <= 5:
+    if type(args["limit"]) is not int or not 1 <= args["limit"] <= 5:
         raise ValueError("limit must be an integer from 1 to 5")
 
 
@@ -42,20 +42,44 @@ def _validate_db_query(args):
         raise ValueError("db_query requires operation and limit")
     if args["operation"] != "select_sample_records":
         raise ValueError("Only the predefined read-only query is supported")
-    if not isinstance(args["limit"], int) or not 1 <= args["limit"] <= 5:
+    if type(args["limit"]) is not int or not 1 <= args["limit"] <= 5:
         raise ValueError("limit must be an integer from 1 to 5")
+
+
+def _validate_service_status(args):
+    if set(args) != {"service_name"} or args["service_name"] not in {"vpn", "email", "hr-portal", "payroll"}:
+        raise ValueError("service_status accepts one known synthetic service_name")
+
+
+def _validate_vpn_diagnose(args):
+    allowed = {"network_connected", "vpn_client_running", "mfa_completed"}
+    if set(args) != allowed or any(type(args[k]) is not bool for k in allowed):
+        raise ValueError("vpn_diagnose requires three boolean diagnostic fields")
+
+
+def _validate_access_request(args):
+    if set(args) != {"resource", "business_justification"}:
+        raise ValueError("access_request_draft requires resource and business_justification")
+    if args["resource"] not in {"hr-portal", "analytics-workspace", "source-control", "staging-dashboard"}:
+        raise ValueError("Requested resource is not in the demo catalogue")
+    justification = args["business_justification"]
+    if not isinstance(justification, str) or not 20 <= len(justification.strip()) <= 500:
+        raise ValueError("business_justification must be 20-500 characters")
+
 
 TOOL_REGISTRY = {
     "file_read": Tool("file_read", _validate_file_read),
     "page_search": Tool("page_search", _validate_page_search),
     "db_query": Tool("db_query", _validate_db_query),
     "knowledge_search": Tool("knowledge_search", _validate_knowledge_search),
+    "service_status": Tool("service_status", _validate_service_status),
+    "vpn_diagnose": Tool("vpn_diagnose", _validate_vpn_diagnose),
+    "access_request_draft": Tool("access_request_draft", _validate_access_request),
 }
 
 
 def execute_tool(name, args):
-    tool = TOOL_REGISTRY[name]
-    tool.validate(args)
+    TOOL_REGISTRY[name].validate(args)
     if name == "file_read":
         path = (APPROVED_ROOT / args["path"]).resolve()
         return {"content": path.read_text(encoding="utf-8")}
@@ -68,7 +92,6 @@ def execute_tool(name, args):
                 hits.append({"source": path.name, "excerpt": body[:300]})
         return {"matches": hits}
     if name == "knowledge_search":
-        # Import locally to keep the tool registry independent at module load time.
         from .knowledge import search_knowledge
         return search_knowledge(args["query"], args["workflow"], args["limit"])
     if name == "db_query":
@@ -78,4 +101,30 @@ def execute_tool(name, args):
             conn.executemany("INSERT INTO sample_records(label) VALUES(?)", [("synthetic-alpha",), ("synthetic-beta",)])
             rows = conn.execute("SELECT id,label FROM sample_records ORDER BY id LIMIT ?", (args["limit"],)).fetchall()
         return {"records": [{"id": r[0], "label": r[1]} for r in rows]}
+    if name == "service_status":
+        # Static synthetic status; this tool never probes a real network or service.
+        demo = {
+            "vpn": ("operational", "No active synthetic incident"),
+            "email": ("degraded", "Synthetic intermittent-delivery incident"),
+            "hr-portal": ("operational", "No active synthetic incident"),
+            "payroll": ("maintenance", "Synthetic scheduled maintenance window"),
+        }
+        state, note = demo[args["service_name"]]
+        return {"service": args["service_name"], "status": state, "details": note, "source": "synthetic_demo_status"}
+    if name == "vpn_diagnose":
+        checks = args
+        steps = []
+        if not checks["network_connected"]:
+            steps.append("Connect to the approved network and retry.")
+        if not checks["vpn_client_running"]:
+            steps.append("Start the approved VPN client and retry.")
+        if not checks["mfa_completed"]:
+            steps.append("Complete the configured MFA challenge.")
+        if not steps:
+            steps.append("Basic checks passed. Contact IT support for a deeper synthetic diagnostic.")
+        return {"diagnosis": "checks_need_attention" if len(steps) > 1 or not all(checks.values()) else "basic_checks_passed",
+                "recommended_steps": steps, "source": "synthetic_rule_based_diagnostic"}
+    if name == "access_request_draft":
+        from .approvals import create_access_request
+        return create_access_request(args["resource"], args["business_justification"])
     raise ValueError("Unknown tool")
