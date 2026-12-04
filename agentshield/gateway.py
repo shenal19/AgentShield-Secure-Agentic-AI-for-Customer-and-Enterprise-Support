@@ -17,7 +17,7 @@ def handle_call(task_id, tool_name, arguments, principal: Principal):
         else:
             authorize_tool(principal, tool_name, arguments)
             tool.validate(arguments)
-            result = execute_tool(tool_name, arguments)
+            result = execute_tool(tool_name, arguments, principal)
             status, reason = "ALLOWED", "POLICY_ALLOW"
     except HTTPException as exc:
         reason = "ACCESS_DENIED"
