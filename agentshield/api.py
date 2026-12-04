@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query
-from .schemas import ToolCallRequest
+from .schemas import ToolCallRequest, AgentRunRequest
 from .gateway import handle_call
 from .audit import initialize, recent_events
 from .knowledge import search_knowledge
+from .agent import run_agent
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -14,11 +15,15 @@ app = FastAPI(title="AgentShield Security Gateway", version="0.2.0", lifespan=li
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "phase": 2, "service": "agentshield-gateway"}
+    return {"status": "ok", "phase": 3, "service": "agentshield-gateway"}
 
 @app.post("/tool-call")
 def tool_call(req: ToolCallRequest):
     return handle_call(req.task_id, req.tool_name, req.arguments, req.mode)
+
+@app.post("/agent/run")
+def agent_run(req: AgentRunRequest):
+    return run_agent(req.task_id, req.workflow, req.message, req.max_steps)
 
 @app.get("/knowledge/search")
 def knowledge_search(query: str = Query(..., min_length=1, max_length=300), workflow: str = Query(..., pattern="^(customer|employee)$"), limit: int = Query(default=3, ge=1, le=10)):
