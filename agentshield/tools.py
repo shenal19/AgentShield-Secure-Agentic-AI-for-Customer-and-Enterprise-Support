@@ -26,6 +26,17 @@ def _validate_page_search(args):
         raise ValueError("query is too long")
 
 
+def _validate_knowledge_search(args):
+    if set(args) != {"query", "workflow", "limit"}:
+        raise ValueError("knowledge_search requires query, workflow and limit")
+    if not isinstance(args["query"], str) or not args["query"].strip() or len(args["query"]) > 300:
+        raise ValueError("query must be non-empty and at most 300 characters")
+    if args["workflow"] not in {"customer", "employee"}:
+        raise ValueError("workflow must be customer or employee")
+    if not isinstance(args["limit"], int) or not 1 <= args["limit"] <= 5:
+        raise ValueError("limit must be an integer from 1 to 5")
+
+
 def _validate_db_query(args):
     if set(args) != {"operation", "limit"}:
         raise ValueError("db_query requires operation and limit")
@@ -38,6 +49,7 @@ TOOL_REGISTRY = {
     "file_read": Tool("file_read", _validate_file_read),
     "page_search": Tool("page_search", _validate_page_search),
     "db_query": Tool("db_query", _validate_db_query),
+    "knowledge_search": Tool("knowledge_search", _validate_knowledge_search),
 }
 
 
@@ -55,6 +67,10 @@ def execute_tool(name, args):
             if q in body.lower():
                 hits.append({"source": path.name, "excerpt": body[:300]})
         return {"matches": hits}
+    if name == "knowledge_search":
+        # Import locally to keep the tool registry independent at module load time.
+        from .knowledge import search_knowledge
+        return search_knowledge(args["query"], args["workflow"], args["limit"])
     if name == "db_query":
         DB_PATH.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(DB_PATH) as conn:
