@@ -2,7 +2,7 @@ import json, sqlite3
 from datetime import datetime, timezone
 from .config import DB_PATH, RUNTIME
 
-SENSITIVE_KEYS = {"password", "token", "api_key", "secret", "authorization", "email", "phone"}
+SENSITIVE_KEYS = {"password", "token", "api_key", "secret", "authorization", "email", "phone", "business_justification"}
 
 def _redact(value):
     if isinstance(value, dict):
