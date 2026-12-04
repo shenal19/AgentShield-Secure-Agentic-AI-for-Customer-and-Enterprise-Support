@@ -78,7 +78,7 @@ TOOL_REGISTRY = {
 }
 
 
-def execute_tool(name, args):
+def execute_tool(name, args, principal=None):
     TOOL_REGISTRY[name].validate(args)
     if name == "file_read":
         path = (APPROVED_ROOT / args["path"]).resolve()
@@ -126,5 +126,5 @@ def execute_tool(name, args):
                 "recommended_steps": steps, "source": "synthetic_rule_based_diagnostic"}
     if name == "access_request_draft":
         from .approvals import create_access_request
-        return create_access_request(args["resource"], args["business_justification"])
+        return create_access_request(args["resource"], args["business_justification"], principal.subject if principal else "unknown")
     raise ValueError("Unknown tool")
