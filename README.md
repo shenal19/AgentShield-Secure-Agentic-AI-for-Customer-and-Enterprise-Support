@@ -17,7 +17,7 @@ Both workflows have separate knowledge scopes, user context and permissions, but
 Every protected tool call must pass through the gateway. The agent cannot authorize itself or bypass policy. The gateway validates identity, role, tool, arguments and resource scope; applies default-deny rules; requires approval for configured sensitive actions; inspects outputs; enforces execution limits; and records redacted audit events.
 
 ## Current implementation status
-The repository contains Phase 1 gateway foundations, Phase 2 deterministic retrieval, Phase 3 bounded agent orchestration, a Phase 4 access-control foundation, and Phase 5 employee workflows with a synthetic human-approval queue. Phase 4 adds environment-configured bearer tokens, customer/employee/admin principals, identity-derived workflow scope, default-deny tool authorization, admin-only audit access, and security tests. Agent tool calls pass through the authorization gateway and are audited.
+The repository contains Phase 1 gateway foundations, Phase 2 deterministic retrieval, Phase 3 bounded agent orchestration, a Phase 4 access-control foundation, and Phase 5 employee workflows with a synthetic human-approval queue. Phase 4 adds environment-configured bearer tokens, customer/employee/admin principals, identity-derived workflow scope, default-deny tool authorization, admin-only audit access, and security tests. Phase 5 adds employee-only synthetic service status, rule-based VPN troubleshooting, access-request drafting, and an administrator approval queue with one-time decisions. These demo approvals never provision real access.
 
 Embedding-based semantic retrieval, richer multi-tool planning, enterprise identity-provider integration, expiring/revocable credentials, external approval integrations, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
 
@@ -45,7 +45,7 @@ Run API:
 ```powershell
 uvicorn agentshield.api:app --reload
 ```
-Open `http://127.0.0.1:8000/docs`. Try `POST /agent/run` with `{\"task_id\":\"demo-1\",\"workflow\":\"customer\",\"message\":\"How do I reset my password?\"}`.
+Open `http://127.0.0.1:8000/docs`. Use a bearer token in the Authorization header. Employee workflow endpoints are `GET /employee/service-status`, `POST /employee/vpn-diagnose`, and `POST /employee/access-requests`. Administrators use `GET /admin/access-requests` and `POST /admin/access-requests/{request_id}/decision`.
 
 ## Docker
 ```bash
