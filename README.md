@@ -17,9 +17,9 @@ Both workflows have separate knowledge scopes, user context and permissions, but
 Every protected tool call must pass through the gateway. The agent cannot authorize itself or bypass policy. The gateway validates identity, role, tool, arguments and resource scope; applies default-deny rules; requires approval for configured sensitive actions; inspects outputs; enforces execution limits; and records redacted audit events.
 
 ## Current implementation status
-The repository contains the Phase 1 FastAPI gateway foundation, Phase 2 deterministic knowledge retrieval, and Phase 3 bounded agent orchestration. The agent selects the scoped knowledge-search tool, routes it through the security gateway, records an execution trace, and returns source-cited excerpts. Customer and employee collections remain separate. Phase 1 also includes controlled local tools, request validation, SQLite audit logging with redaction, automated tests, Dockerfile and Docker Compose configuration.
+The repository contains Phase 1 gateway foundations, Phase 2 deterministic retrieval, Phase 3 bounded agent orchestration, and a Phase 4 access-control foundation. Phase 4 adds environment-configured bearer tokens, customer/employee/admin principals, identity-derived workflow scope, default-deny tool authorization, admin-only audit access, and security tests. Agent tool calls pass through the authorization gateway and are audited.
 
-Embedding-based semantic retrieval, richer multi-tool planning, full trusted identity and scoped authorization, approval workflow, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
+Embedding-based semantic retrieval, richer multi-tool planning, enterprise identity-provider integration, expiring/revocable credentials, approval workflow, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
 
 ## Deployment plan
 - Required: Docker image + Docker Compose.
@@ -35,6 +35,9 @@ py -3.11 -m venv .venv
 .venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+$env:AGENTSHIELD_CUSTOMER_TOKEN = "replace-with-a-long-random-customer-token"
+$env:AGENTSHIELD_EMPLOYEE_TOKEN = "replace-with-a-long-random-employee-token"
+$env:AGENTSHIELD_ADMIN_TOKEN = "replace-with-a-long-random-admin-token"
 python -m pytest -q
 ```
 
@@ -60,6 +63,7 @@ See `deployment/kubernetes/README.md`. Use Minikube or Kind; load the locally bu
 - `docs/PHASE1_ACCEPTANCE.md`
 - `docs/PHASE2_ACCEPTANCE.md`
 - `docs/PHASE3_ACCEPTANCE.md`
+- `docs/PHASE4_ACCEPTANCE.md`
 - `docs/DIFF_FROM_ORIGINAL_PLAN.md`
 - `docs/DOCKER_DEPLOYMENT.md`
 - `docs/assets/agentshield_architecture_overview.png`
