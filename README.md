@@ -17,9 +17,9 @@ Both workflows have separate knowledge scopes, user context and permissions, but
 Every protected tool call must pass through the gateway. The agent cannot authorize itself or bypass policy. The gateway validates identity, role, tool, arguments and resource scope; applies default-deny rules; requires approval for configured sensitive actions; inspects outputs; enforces execution limits; and records redacted audit events.
 
 ## Current implementation status
-The repository contains Phase 1 gateway foundations, Phase 2 deterministic retrieval, Phase 3 bounded agent orchestration, and a Phase 4 access-control foundation. Phase 4 adds environment-configured bearer tokens, customer/employee/admin principals, identity-derived workflow scope, default-deny tool authorization, admin-only audit access, and security tests. Agent tool calls pass through the authorization gateway and are audited.
+The repository contains Phase 1 gateway foundations, Phase 2 deterministic retrieval, Phase 3 bounded agent orchestration, a Phase 4 access-control foundation, and Phase 5 employee workflows with a synthetic human-approval queue. Phase 4 adds environment-configured bearer tokens, customer/employee/admin principals, identity-derived workflow scope, default-deny tool authorization, admin-only audit access, and security tests. Agent tool calls pass through the authorization gateway and are audited.
 
-Embedding-based semantic retrieval, richer multi-tool planning, enterprise identity-provider integration, expiring/revocable credentials, approval workflow, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
+Embedding-based semantic retrieval, richer multi-tool planning, enterprise identity-provider integration, expiring/revocable credentials, external approval integrations, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
 
 ## Deployment plan
 - Required: Docker image + Docker Compose.
@@ -64,6 +64,7 @@ See `deployment/kubernetes/README.md`. Use Minikube or Kind; load the locally bu
 - `docs/PHASE2_ACCEPTANCE.md`
 - `docs/PHASE3_ACCEPTANCE.md`
 - `docs/PHASE4_ACCEPTANCE.md`
+- `docs/PHASE5_ACCEPTANCE.md`
 - `docs/DIFF_FROM_ORIGINAL_PLAN.md`
 - `docs/DOCKER_DEPLOYMENT.md`
 - `docs/assets/agentshield_architecture_overview.png`
