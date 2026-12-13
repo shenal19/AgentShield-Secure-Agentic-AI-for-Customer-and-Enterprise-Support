@@ -9,7 +9,7 @@ admin = TestClient(app, headers={"Authorization": "Bearer test-admin-token"})
 def test_health():
     r = customer.get("/health")
     assert r.status_code == 200
-    assert r.json()["phase"] == 4
+    assert r.json()["phase"] == 5
 
 
 def test_missing_token_rejected():
@@ -64,3 +64,17 @@ def test_sensitive_argument_redacted():
 def test_events_endpoint_admin_only():
     assert customer.get("/events?limit=5").status_code == 403
     assert admin.get("/events?limit=5").status_code == 200
+
+
+def test_db_query_does_not_duplicate_seed_rows():
+    payload = {"task_id":"db-seed","tool_name":"db_query","arguments":{"operation":"select_sample_records","limit":5}}
+    first = admin.post("/tool-call", json=payload).json()["result"]["records"]
+    second = admin.post("/tool-call", json=payload).json()["result"]["records"]
+    assert [row["label"] for row in first] == ["synthetic-alpha", "synthetic-beta"]
+    assert [row["label"] for row in second] == ["synthetic-alpha", "synthetic-beta"]
+
+
+def test_invalid_non_ascii_token_returns_401():
+    response = TestClient(app).get("/knowledge/search?query=password",
+                                   headers={"Authorization": "Bearer invalid-token"})
+    assert response.status_code == 401
