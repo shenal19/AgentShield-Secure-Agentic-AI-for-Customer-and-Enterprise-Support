@@ -6,9 +6,9 @@ A self-hosted agentic AI support proof of concept for customer-facing and intern
 
 ## Current implementation
 
-Phases 1–5 provide a deterministic FastAPI modular monolith, customer/employee scoped local knowledge retrieval, a bounded single-tool agent flow, environment-configured demo bearer identities, synthetic employee IT workflows, a SQLite approval queue, and audit events. Approvals are demonstrative only and never provision real access. This is a student proof of concept, not production-certified security software.
+Phases 1–6 provide a deterministic FastAPI modular monolith, customer/employee scoped local knowledge retrieval, a bounded single-tool agent flow, environment-configured demo bearer identities, synthetic employee IT workflows, a SQLite approval queue, audit events, deterministic output redaction, and an admin-only governance dashboard. Approvals are demonstrative only and never provision real access. This is a student proof of concept, not production-certified security software.
 
-Output DLP, a dashboard, evaluation harness, enterprise identity integration, expiring/revocable credentials, richer multi-step planning, and MCP integration remain future work.
+Evaluation harness, enterprise identity integration, expiring/revocable credentials, richer multi-step planning, and MCP integration remain future work. Phase 6 output inspection uses pattern matching and is not comprehensive DLP.
 
 ## Requirements
 
@@ -30,7 +30,8 @@ python -m pytest -v
 uvicorn agentshield.api:app --reload
 ```
 
-API docs: http://127.0.0.1:8000/docs
+API docs: http://127.0.0.1:8000/docs  
+Governance dashboard: http://127.0.0.1:8000/dashboard (admin token required to load metrics)
 
 ## Docker Compose deployment
 
