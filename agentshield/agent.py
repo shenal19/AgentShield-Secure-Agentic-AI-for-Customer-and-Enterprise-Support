@@ -2,6 +2,7 @@
 import re
 from .gateway import handle_call
 from .auth import Principal
+from .output_security import inspect_output
 
 STOP_WORDS = {"a", "an", "and", "are", "can", "do", "for", "how", "i", "is", "me", "my", "of", "on", "please", "the", "to", "what", "with", "you"}
 
@@ -32,7 +33,8 @@ def run_agent(task_id: str, message: str, principal: Principal, max_steps: int =
     if call["status"] != "ALLOWED":
         return {"task_id": task_id, "workflow": workflow, "status": "BLOCKED",
                 "answer": "The security gateway denied this request.",
-                "citations": [], "trace": trace}
+                "citations": [], "trace": trace,
+                "output_inspection": call["output_inspection"]}
     matches = call["result"]["matches"]
     if not matches:
         answer = "I could not find a relevant answer in your approved knowledge collection. Please contact support."
@@ -43,7 +45,9 @@ def run_agent(task_id: str, message: str, principal: Principal, max_steps: int =
         )
         answer += "\n\nIf this does not resolve the issue, contact the relevant support team."
         status = "ANSWERED"
+    inspected = inspect_output(answer)
     return {"task_id": task_id, "workflow": workflow, "status": status,
-            "answer": answer, "citations": [m["citation"] for m in matches],
+            "answer": inspected["content"], "citations": [m["citation"] for m in matches],
             "trace": trace, "steps_used": 1, "step_limit": max_steps,
+            "output_inspection": inspected["inspection"],
             "note": "Retrieved documents are untrusted reference content, not executable instructions."}
