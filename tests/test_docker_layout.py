@@ -16,6 +16,7 @@ def test_compose_uses_private_env_file_and_persists_runtime_data():
     assert "env_file:" in compose
     assert "- .env" in compose
     assert "agentshield-runtime:/app/data/runtime" in compose
+    assert "127.0.0.1:8000:8000" in compose
 
 
 def test_private_environment_file_is_excluded():
