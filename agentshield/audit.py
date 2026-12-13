@@ -20,7 +20,7 @@ def _redact(value):
 
 
 def _safe_summary(tool_name, status, summary):
-    """Persist bounded metadata only, never raw document or file content."""
+    """Persist bounded metadata only; never serialize raw document or file content."""
     safe = {"tool": tool_name, "status": status}
     if not isinstance(summary, dict):
         return json.dumps(safe, sort_keys=True)
