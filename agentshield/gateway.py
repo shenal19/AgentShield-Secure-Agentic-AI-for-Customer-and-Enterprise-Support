@@ -3,10 +3,11 @@ from fastapi import HTTPException
 from .tools import TOOL_REGISTRY, _execute_tool
 from .audit import log_event
 from .auth import Principal, authorize_tool
+from .output_security import inspect_output
 
 
 def handle_call(task_id, tool_name, arguments, principal: Principal):
-    """Authorize before validation/execution; all denials are audited."""
+    """Authorize, execute, inspect the outward result, then audit the safe summary."""
     started = time.perf_counter()
     status, reason, result = "BLOCKED", "UNKNOWN_TOOL", None
     tool = TOOL_REGISTRY.get(tool_name)
@@ -29,12 +30,14 @@ def handle_call(task_id, tool_name, arguments, principal: Principal):
         reason = "EXECUTION_ERROR"
         result = {"error": "The requested operation could not be completed"}
     except Exception:
-        # Fail closed and avoid returning internal exception details to API clients.
         reason = "INTERNAL_ERROR"
         result = {"error": "The operation failed unexpectedly"}
+
+    inspected = inspect_output(result)
+    safe_result = inspected["content"]
+    inspection = inspected["inspection"]
     latency = (time.perf_counter() - started) * 1000
-    # Audit failures are deliberately not swallowed: callers must not treat an
-    # operation as successful when its audit record could not be persisted.
-    log_event(task_id, tool_name, audit_mode, status, reason, arguments, result, latency)
+    log_event(task_id, tool_name, audit_mode, status, reason, arguments, safe_result, latency)
     return {"task_id": task_id, "tool_name": tool_name, "status": status,
-            "reason_code": reason, "result": result, "latency_ms": round(latency, 3)}
+            "reason_code": reason, "result": safe_result,
+            "output_inspection": inspection, "latency_ms": round(latency, 3)}
