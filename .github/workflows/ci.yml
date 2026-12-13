@@ -1,0 +1,36 @@
+name: AgentShield CI
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run tests
+        run: python -m pytest -v
+
+  docker-build:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AgentShield
+        run: docker build --pull -t agentshield:ci .
+      - name: Verify knowledge documents are in the image
+        run: |
+          docker run --rm --entrypoint python agentshield:ci -c "from pathlib import Path; assert list(Path('/app/data/knowledge/customer').glob('*.txt')); assert list(Path('/app/data/knowledge/employee').glob('*.txt')); print('Both knowledge collections are packaged.')"
