@@ -30,7 +30,8 @@ python -m pytest -v
 uvicorn agentshield.api:app --reload
 ```
 
-API docs: http://127.0.0.1:8000/docs  \nGovernance dashboard: http://127.0.0.1:8000/dashboard (admin token required to load metrics)
+API docs: http://127.0.0.1:8000/docs  
+Governance dashboard: http://127.0.0.1:8000/dashboard (admin token required to load metrics)
 
 ## Docker Compose deployment
 
