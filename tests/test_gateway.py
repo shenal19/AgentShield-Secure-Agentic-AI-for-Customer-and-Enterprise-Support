@@ -95,3 +95,9 @@ def test_direct_tool_executor_rechecks_customer_permissions():
         assert False, "Direct executor call should enforce customer permissions"
     except HTTPException as exc:
         assert exc.status_code == 403
+
+def test_audit_summary_does_not_store_raw_file_content():
+    from agentshield.audit import _safe_summary
+    summary = _safe_summary("file_read", "ALLOWED", {"content": "private fixture body"})
+    assert "private fixture body" not in summary
+    assert "file_read" in summary
