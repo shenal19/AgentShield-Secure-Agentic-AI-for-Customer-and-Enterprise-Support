@@ -3,9 +3,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: agentshield:phase1
+    image: agentshield:phase5
     container_name: agentshield-api
     init: true
+    env_file:
+      - .env
+    environment:
+      AGENTSHIELD_ENV: container
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
