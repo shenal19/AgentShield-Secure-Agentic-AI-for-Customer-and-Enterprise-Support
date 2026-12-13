@@ -3,13 +3,13 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
-from .schemas import ToolCallRequest, AgentRunRequest, AccessRequestCreate, ApprovalDecision
+from .schemas import ToolCallRequest, AgentRunRequest, AccessRequestCreate, ApprovalDecision, ResourceRequest
 from .gateway import handle_call
 from .audit import initialize, recent_events, log_event
 from .knowledge import search_knowledge
 from .agent import run_agent
 from .auth import Principal, get_current_principal
-from .approvals import initialize_approvals, list_access_requests, decide_access_request
+from .approvals import initialize_approvals, list_access_requests, decide_access_request\nfrom .resource_gateway import request_resource
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -43,7 +43,7 @@ def require_admin_audited(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "phase": 6, "service": "agentshield-gateway"}
+    return {"status": "ok", "phase": 7, "service": "agentshield-gateway"}
 
 @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
 def governance_dashboard():
@@ -175,3 +175,11 @@ def governance_summary(principal: Principal = Depends(require_admin_audited)):
 def events(limit: int = Query(default=100, ge=1, le=500),
            principal: Principal = Depends(require_admin_audited)):
     return {"events": recent_events(limit)}
+
+
+@app.post("/agent/resource-request")
+def agent_resource_request(req: ResourceRequest, principal: Principal = Depends(get_current_principal)):
+    """Agent-to-resource boundary: every connector request is independently checked."""
+    if principal.workflow not in {"customer", "employee"}:
+        deny_access(principal, "agent-resource-request", "A customer or employee workflow is required")
+    return request_resource(req.task_id, req.url, req.query, principal)
