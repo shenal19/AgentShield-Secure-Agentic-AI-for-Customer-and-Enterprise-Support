@@ -45,3 +45,33 @@ def test_gateway_redacts_sensitive_tool_output(monkeypatch):
     assert "analyst@example.com" not in result["result"]["message"]
     assert "abcdefghijklmnop" not in result["result"]["message"]
     assert result["output_inspection"]["redacted"] is True
+
+
+
+def test_customer_employee_endpoint_denial_is_audited():
+    from agentshield.audit import recent_events
+
+    response = customer.get(
+        "/employee/service-status",
+        params={"service_name": "vpn"},
+    )
+
+    assert response.status_code == 403
+    event = recent_events(1)[0]
+    assert event["tool_name"] == "api:employee-service-status"
+    assert event["status"] == "BLOCKED"
+    assert event["reason_code"] == "ACCESS_DENIED"
+    assert "test-customer-token" not in event["arguments_json"]
+
+
+def test_customer_admin_endpoint_denial_is_audited():
+    from agentshield.audit import recent_events
+
+    response = customer.get("/admin/governance/summary")
+
+    assert response.status_code == 403
+    event = recent_events(1)[0]
+    assert event["tool_name"] == "api:admin"
+    assert event["status"] == "BLOCKED"
+    assert event["reason_code"] == "ACCESS_DENIED"
+    assert "test-customer-token" not in event["arguments_json"]
