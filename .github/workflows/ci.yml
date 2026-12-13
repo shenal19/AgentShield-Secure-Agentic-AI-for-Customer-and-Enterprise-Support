@@ -2,9 +2,9 @@ name: AgentShield CI
 
 on:
   push:
-    branches: [main, "fix/**"]
+    branches: [main, "fix/**", "phase7-agent-resource-gateway", "phase6-output-security-governance"]
   pull_request:
-    branches: [main]
+    branches: [main, "phase6-output-security-governance"]
 
 permissions:
   contents: read
