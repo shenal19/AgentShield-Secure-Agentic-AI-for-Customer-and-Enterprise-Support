@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
     initialize_approvals()
     yield
 
-app = FastAPI(title="AgentShield Security Gateway", version="0.6.0", lifespan=lifespan)
+app = FastAPI(title="AgentShield Security Gateway", version="0.7.0", lifespan=lifespan)
 
 def deny_access(principal: Principal, endpoint: str, detail: str):
     """Audit authenticated authorization failures without recording credentials."""
@@ -60,7 +60,7 @@ input,button{font:inherit;padding:10px;border:1px solid #bbc4d2;border-radius:7p
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e5e8ef;overflow-wrap:anywhere}
 #message{min-height:22px;color:#9a3412}
 </style></head><body>
-<h1>AgentShield Governance</h1><div class="muted">Read-only operational view · Phase 6 · synthetic demo data</div>
+<h1>AgentShield Governance</h1><div class="muted">Read-only operational view · Phase 7 · synthetic demo data</div>
 <section class="panel"><h2>Administrator authentication</h2>
 <p>Enter the admin demo bearer token. It is held in this page's memory and sent only to this AgentShield API.</p>
 <input id="token" type="password" autocomplete="off" placeholder="Admin bearer token">
