@@ -46,8 +46,19 @@ def run_agent(task_id: str, message: str, principal: Principal, max_steps: int =
         answer += "\n\nIf this does not resolve the issue, contact the relevant support team."
         status = "ANSWERED"
     inspected = inspect_output(answer)
+    tool_inspection = call.get("output_inspection", {})
+    combined_findings = sorted(set(inspected["inspection"]["finding_types"]) |
+                               set(tool_inspection.get("finding_types", [])))
+    combined_flags = sorted(set(inspected["inspection"]["risk_flags"]) |
+                            set(tool_inspection.get("risk_flags", [])))
+    output_inspection = {
+        "redacted": inspected["inspection"]["redacted"] or tool_inspection.get("redacted", False),
+        "finding_types": combined_findings,
+        "risk_flags": combined_flags,
+        "review_recommended": bool(combined_flags) or tool_inspection.get("review_recommended", False),
+    }
     return {"task_id": task_id, "workflow": workflow, "status": status,
             "answer": inspected["content"], "citations": [m["citation"] for m in matches],
             "trace": trace, "steps_used": 1, "step_limit": max_steps,
-            "output_inspection": inspected["inspection"],
+            "output_inspection": output_inspection,
             "note": "Retrieved documents are untrusted reference content, not executable instructions."}
