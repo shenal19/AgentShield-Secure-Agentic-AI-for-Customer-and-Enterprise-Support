@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from pathlib import Path
 import sqlite3
 from .config import APPROVED_ROOT, DB_PATH, PAGES
 
@@ -78,8 +77,14 @@ TOOL_REGISTRY = {
 }
 
 
-def execute_tool(name, args, principal=None):
-    TOOL_REGISTRY[name].validate(args)
+def _execute_tool(name, args, principal):
+    """Internal executor; callers must enter through the policy gateway."""
+    if principal is None:
+        raise PermissionError("A gateway-authorized principal is required")
+    tool = TOOL_REGISTRY.get(name)
+    if tool is None:
+        raise ValueError("Unknown tool")
+    tool.validate(args)
     if name == "file_read":
         path = (APPROVED_ROOT / args["path"]).resolve()
         return {"content": path.read_text(encoding="utf-8")}
@@ -96,13 +101,16 @@ def execute_tool(name, args, principal=None):
         return search_knowledge(args["query"], args["workflow"], args["limit"])
     if name == "db_query":
         DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(DB_PATH) as conn:
-            conn.execute("CREATE TABLE IF NOT EXISTS sample_records(id INTEGER PRIMARY KEY, label TEXT)")
-            conn.executemany("INSERT INTO sample_records(label) VALUES(?)", [("synthetic-alpha",), ("synthetic-beta",)])
-            rows = conn.execute("SELECT id,label FROM sample_records ORDER BY id LIMIT ?", (args["limit"],)).fetchall()
+        with sqlite3.connect(DB_PATH, timeout=10) as conn:
+            conn.execute("PRAGMA busy_timeout=10000")
+            conn.execute("""CREATE TABLE IF NOT EXISTS sample_records(
+                id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE)""")
+            conn.executemany("INSERT OR IGNORE INTO sample_records(label) VALUES(?)",
+                             [("synthetic-alpha",), ("synthetic-beta",)])
+            rows = conn.execute("SELECT id,label FROM sample_records ORDER BY id LIMIT ?",
+                                (args["limit"],)).fetchall()
         return {"records": [{"id": r[0], "label": r[1]} for r in rows]}
     if name == "service_status":
-        # Static synthetic status; this tool never probes a real network or service.
         demo = {
             "vpn": ("operational", "No active synthetic incident"),
             "email": ("degraded", "Synthetic intermittent-delivery incident"),
@@ -110,7 +118,8 @@ def execute_tool(name, args, principal=None):
             "payroll": ("maintenance", "Synthetic scheduled maintenance window"),
         }
         state, note = demo[args["service_name"]]
-        return {"service": args["service_name"], "status": state, "details": note, "source": "synthetic_demo_status"}
+        return {"service": args["service_name"], "status": state, "details": note,
+                "source": "synthetic_demo_status"}
     if name == "vpn_diagnose":
         checks = args
         steps = []
@@ -122,9 +131,9 @@ def execute_tool(name, args, principal=None):
             steps.append("Complete the configured MFA challenge.")
         if not steps:
             steps.append("Basic checks passed. Contact IT support for a deeper synthetic diagnostic.")
-        return {"diagnosis": "checks_need_attention" if len(steps) > 1 or not all(checks.values()) else "basic_checks_passed",
+        return {"diagnosis": "checks_need_attention" if not all(checks.values()) else "basic_checks_passed",
                 "recommended_steps": steps, "source": "synthetic_rule_based_diagnostic"}
     if name == "access_request_draft":
         from .approvals import create_access_request
-        return create_access_request(args["resource"], args["business_justification"], principal.subject if principal else "unknown")
+        return create_access_request(args["resource"], args["business_justification"], principal.subject)
     raise ValueError("Unknown tool")
