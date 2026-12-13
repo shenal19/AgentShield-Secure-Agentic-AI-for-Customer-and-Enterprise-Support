@@ -180,7 +180,5 @@ def events(limit: int = Query(default=100, ge=1, le=500),
 
 @app.post("/agent/resource-request")
 def agent_resource_request(req: ResourceRequest, principal: Principal = Depends(get_current_principal)):
-    """Agent-to-resource boundary: every connector request is independently checked."""
-    if principal.workflow not in {"customer", "employee"}:
-        deny_access(principal, "agent-resource-request", "A customer or employee workflow is required")
+    """Agent-to-resource boundary: the resource gateway audits and checks every identity."""
     return request_resource(req.task_id, req.url, req.query, principal)
