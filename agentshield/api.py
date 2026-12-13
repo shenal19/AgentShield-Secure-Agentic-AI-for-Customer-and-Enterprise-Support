@@ -9,7 +9,8 @@ from .audit import initialize, recent_events, log_event
 from .knowledge import search_knowledge
 from .agent import run_agent
 from .auth import Principal, get_current_principal
-from .approvals import initialize_approvals, list_access_requests, decide_access_request\nfrom .resource_gateway import request_resource
+from .approvals import initialize_approvals, list_access_requests, decide_access_request
+from .resource_gateway import request_resource
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
