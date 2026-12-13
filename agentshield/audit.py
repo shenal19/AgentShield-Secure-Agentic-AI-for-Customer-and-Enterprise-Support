@@ -6,7 +6,9 @@ SENSITIVE_KEYS = {
     "password", "token", "api_key", "secret", "authorization", "email", "phone",
     "business_justification", "justification", "note", "decision_note",
 }
-_SECRET_PATTERN = re.compile(r"(?i)\\b(bearer\\s+\\S+|api[_-]?key\\s*[:=]\\s*\\S+|password\\s*[:=]\\s*\\S+)")
+_SECRET_PATTERN = re.compile(
+    r"(?i)\b(bearer\s+\S+|api[_-]?key\s*[:=]\s*\S+|password\s*[:=]\s*\S+)"
+)
 
 
 def _redact(value):
