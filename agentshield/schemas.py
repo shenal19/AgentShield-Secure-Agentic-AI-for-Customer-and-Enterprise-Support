@@ -22,3 +22,10 @@ class ApprovalDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     decision: Literal["APPROVED", "REJECTED"]
     note: str = Field(default="", max_length=300)
+
+
+class ResourceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    task_id: str = Field(min_length=1, max_length=80)
+    url: str = Field(min_length=1, max_length=500)
+    query: dict[str, str] = Field(default_factory=dict)
