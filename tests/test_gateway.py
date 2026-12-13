@@ -78,3 +78,20 @@ def test_invalid_non_ascii_token_returns_401():
     response = TestClient(app).get("/knowledge/search?query=password",
                                    headers={"Authorization": "Bearer invalid-token"})
     assert response.status_code == 401
+
+def test_direct_tool_executor_rechecks_customer_permissions():
+    from fastapi import HTTPException
+    from agentshield.auth import Principal
+    from agentshield.tools import _execute_tool
+
+    customer_principal = Principal(
+        subject="test-customer",
+        role="customer",
+        workflow="customer",
+        scopes=frozenset({"knowledge:customer", "agent:run"}),
+    )
+    try:
+        _execute_tool("file_read", {"path": "project_overview.txt"}, customer_principal)
+        assert False, "Direct executor call should enforce customer permissions"
+    except HTTPException as exc:
+        assert exc.status_code == 403
