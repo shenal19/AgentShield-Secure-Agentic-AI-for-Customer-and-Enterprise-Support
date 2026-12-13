@@ -1,45 +1,57 @@
 # Optional Kubernetes Demo (Minikube / Kind)
 
-Kubernetes is an optional final-phase deployment demonstration. Docker Compose remains the primary development and MVP deployment path.
+Kubernetes is an optional later-stage deployment profile. Docker Compose is the primary local deployment route.
 
-## 1. Build the image
+## 1. Create the namespace
+
 ```bash
-docker build -t agentshield:phase1 .
+kubectl apply -f deployment/kubernetes/namespace.yaml
 ```
 
-## 2. Make the image available to the local cluster
+## 2. Create a Kubernetes Secret
 
-For Minikube:
+Set the three token environment variables in your terminal, then run:
+
 ```bash
-minikube image load agentshield:phase1
+kubectl -n agentshield create secret generic agentshield-auth \
+  --from-literal=customer-token="$AGENTSHIELD_CUSTOMER_TOKEN" \
+  --from-literal=employee-token="$AGENTSHIELD_EMPLOYEE_TOKEN" \
+  --from-literal=admin-token="$AGENTSHIELD_ADMIN_TOKEN"
 ```
 
-For Kind:
+Never commit token values in YAML or Git.
+
+## 3. Build and load the image
+
 ```bash
-kind load docker-image agentshield:phase1
+docker build -t agentshield:phase5 .
+minikube image load agentshield:phase5
 ```
 
-## 3. Apply manifests
+For Kind use `kind load docker-image agentshield:phase5`.
+
+## 4. Apply manifests
+
 ```bash
-kubectl apply -f deployment/kubernetes/
+kubectl apply -f deployment/kubernetes/persistent-volume-claim.yaml
+kubectl apply -f deployment/kubernetes/deployment.yaml
+kubectl apply -f deployment/kubernetes/service.yaml
 kubectl -n agentshield rollout status deployment/agentshield-api
 kubectl -n agentshield get pods,svc,pvc
 ```
 
-## 4. Access the API locally
+## 5. Access the API
+
 ```bash
 kubectl -n agentshield port-forward service/agentshield-api 8000:8000
 ```
-Then open `http://127.0.0.1:8000/health` and `/docs`.
 
-## 5. Remove the demo
+Open `http://127.0.0.1:8000/health` and `/docs`.
+
+## Remove the demo
+
 ```bash
 kubectl delete namespace agentshield
 ```
 
-## Notes
-- This is a single Deployment, Service and PVC; it is not a production cluster design.
-- The default local storage class must support a 1Gi ReadWriteOnce PVC.
-- For local Kubernetes, ensure the image is loaded into the cluster before applying manifests.
-- No Ingress, external database, secrets, autoscaling or cloud resources are included.
-- Confirm the image starts and the volume is writable in your target cluster. Kubernetes manifests are supplied as a starter profile and have not been runtime-tested here.
+Namespace deletion removes the demo Secret and PVC. This starter manifest set is not a production cluster design; validate it in your target local cluster.

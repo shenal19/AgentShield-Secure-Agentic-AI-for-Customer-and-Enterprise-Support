@@ -2,72 +2,83 @@
 
 **AgentShield: Secure Agentic AI for Customer and Enterprise Support**
 
-A self-hosted Agentic AI support application for two workflows—customer-facing support and internal employee support—using one shared agent engine and an independent security/governance gateway.
+A self-hosted agentic AI support proof of concept for customer-facing and internal employee support, using one shared agent engine and an independent security/governance gateway.
 
-## Product promise
-Automate useful support tasks while controlling what agents can access, which tools they can invoke, what data they can return and which actions require human approval.
+## Current implementation
 
-## Two workflows, one platform
-- Customer support: product/service questions, approved troubleshooting, synthetic order/service lookups, response drafts and human escalation.
-- Employee support: internal policy and IT knowledge, onboarding, simulated service checks, troubleshooting and access-request drafts.
+Phases 1–5 provide a deterministic FastAPI modular monolith, customer/employee scoped local knowledge retrieval, a bounded single-tool agent flow, environment-configured demo bearer identities, synthetic employee IT workflows, a SQLite approval queue, and audit events. Approvals are demonstrative only and never provision real access. This is a student proof of concept, not production-certified security software.
 
-Both workflows have separate knowledge scopes, user context and permissions, but share the same agent engine and security gateway.
+Output DLP, a dashboard, evaluation harness, enterprise identity integration, expiring/revocable credentials, richer multi-step planning, and MCP integration remain future work.
 
-## Security is central
-Every protected tool call must pass through the gateway. The agent cannot authorize itself or bypass policy. The gateway validates identity, role, tool, arguments and resource scope; applies default-deny rules; requires approval for configured sensitive actions; inspects outputs; enforces execution limits; and records redacted audit events.
+## Requirements
 
-## Current implementation status
-The repository contains Phase 1 gateway foundations, Phase 2 deterministic retrieval, Phase 3 bounded agent orchestration, a Phase 4 access-control foundation, and Phase 5 employee workflows with a synthetic human-approval queue. Phase 4 adds environment-configured bearer tokens, customer/employee/admin principals, identity-derived workflow scope, default-deny tool authorization, admin-only audit access, and security tests. Phase 5 adds employee-only synthetic service status, rule-based VPN troubleshooting, access-request drafting, and an administrator approval queue with one-time decisions. These demo approvals never provision real access.
+- Python 3.11+
+- Docker Engine with Docker Compose v2 (recommended deployment path)
+- No paid API or external model is required for the deterministic demo
 
-Embedding-based semantic retrieval, richer multi-tool planning, enterprise identity-provider integration, expiring/revocable credentials, external approval integrations, output DLP, dashboard, evaluation harness and MCP are later phases. Kubernetes manifests are an optional final-stage local deployment profile and are not runtime-tested.
+## Local Python development (Windows PowerShell)
 
-## Deployment plan
-- Required: Docker image + Docker Compose.
-- Optional: local Kubernetes using Minikube or Kind.
-- Keep one modular application; no microservices or paid cloud services required.
-
-## Technology direction
-Python 3.11+, FastAPI, Pydantic, Streamlit, SQLite, pytest, Docker, Docker Compose; one local retrieval store and optional local LLM. Tests must have a deterministic path without paid APIs.
-
-## Setup (Windows PowerShell)
 ```powershell
 py -3.11 -m venv .venv
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 $env:AGENTSHIELD_CUSTOMER_TOKEN = "replace-with-a-long-random-customer-token"
 $env:AGENTSHIELD_EMPLOYEE_TOKEN = "replace-with-a-long-random-employee-token"
 $env:AGENTSHIELD_ADMIN_TOKEN = "replace-with-a-long-random-admin-token"
-python -m pytest -q
-```
-
-Run API:
-```powershell
+python -m pytest -v
 uvicorn agentshield.api:app --reload
 ```
-Open `http://127.0.0.1:8000/docs`. Use a bearer token in the Authorization header. Employee workflow endpoints are `GET /employee/service-status`, `POST /employee/vpn-diagnose`, and `POST /employee/access-requests`. Administrators use `GET /admin/access-requests` and `POST /admin/access-requests/{request_id}/decision`.
 
-## Docker
-```bash
-docker compose up --build -d
-```
-Verify `http://127.0.0.1:8000/health`. Logs: `docker compose logs -f agentshield-api`. Stop: `docker compose down`.
+API docs: http://127.0.0.1:8000/docs
 
-## Kubernetes (optional final phase)
-See `deployment/kubernetes/README.md`. Use Minikube or Kind; load the locally built image before applying manifests.
+## Docker Compose deployment
 
-## Documentation
-- `docs/PROJECT_SPECIFICATION.md`
-- `docs/ARCHITECTURE.md`
-- `docs/IMPLEMENTATION_ROADMAP.md`
-- `docs/PHASE1_ACCEPTANCE.md`
-- `docs/PHASE2_ACCEPTANCE.md`
-- `docs/PHASE3_ACCEPTANCE.md`
-- `docs/PHASE4_ACCEPTANCE.md`
-- `docs/PHASE5_ACCEPTANCE.md`
-- `docs/DIFF_FROM_ORIGINAL_PLAN.md`
-- `docs/DOCKER_DEPLOYMENT.md`
-- `docs/assets/agentshield_architecture_overview.png`
+1. Copy the example environment file and replace every placeholder with a long random local demo token:
 
-## Product boundary
-This is a student proof of concept and potential controlled-pilot candidate, not certified production security software. Before connecting real company systems/data, independent security review, enterprise identity integration, secrets management, privacy/legal review, hardened audit, dependency/vulnerability checks, load/recovery testing and operational processes are required.
+   ```bash
+   cp .env.example .env
+   ```
+
+   In PowerShell use `Copy-Item .env.example .env`. Never commit `.env`.
+
+2. Build and start the service:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+3. Check health and logs:
+
+   ```bash
+   docker compose ps
+   docker compose logs -f agentshield-api
+   curl http://127.0.0.1:8000/health
+   ```
+
+4. Open http://127.0.0.1:8000/docs. Use a token from the private `.env` file as a Bearer token for protected endpoints.
+
+5. Stop the app while retaining its named runtime volume:
+
+   ```bash
+   docker compose down
+   ```
+
+   To also delete the demo database volume, use `docker compose down -v` (destructive).
+
+The container runs as UID 10001, uses a read-only root filesystem, drops Linux capabilities, binds only to localhost, and persists SQLite state in the named `agentshield-runtime` volume. Customer and employee knowledge documents are copied into the image.
+
+## Troubleshooting Docker
+
+- Ensure Docker Desktop is running and its WSL 2 engine is enabled on Windows.
+- Check `docker info` and `docker compose version` before starting.
+- Compose reads credentials from a private local `.env` file created from `.env.example`.
+- If port 8000 is occupied, stop the conflicting process before starting AgentShield.
+
+## Optional Kubernetes
+
+See `deployment/kubernetes/README.md`. Kubernetes is a later optional deployment profile, not required for local development.
+
+## Security boundary
+
+These bearer tokens are demonstration credentials, not enterprise identity. Do not connect real customer data, employee records, production services, or privileged systems. A production deployment requires independent security review, identity-provider integration, managed secrets, hardened audit integrity and retention, monitoring, backup/recovery, vulnerability management, and privacy/legal review.

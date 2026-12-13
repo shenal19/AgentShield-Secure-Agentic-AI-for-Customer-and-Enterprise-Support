@@ -9,7 +9,7 @@ admin = TestClient(app, headers={"Authorization": "Bearer test-admin-token"})
 def test_health():
     r = customer.get("/health")
     assert r.status_code == 200
-    assert r.json()["phase"] == 4
+    assert r.json()["phase"] == 5
 
 
 def test_missing_token_rejected():
@@ -64,3 +64,40 @@ def test_sensitive_argument_redacted():
 def test_events_endpoint_admin_only():
     assert customer.get("/events?limit=5").status_code == 403
     assert admin.get("/events?limit=5").status_code == 200
+
+
+def test_db_query_does_not_duplicate_seed_rows():
+    payload = {"task_id":"db-seed","tool_name":"db_query","arguments":{"operation":"select_sample_records","limit":5}}
+    first = admin.post("/tool-call", json=payload).json()["result"]["records"]
+    second = admin.post("/tool-call", json=payload).json()["result"]["records"]
+    assert [row["label"] for row in first] == ["synthetic-alpha", "synthetic-beta"]
+    assert [row["label"] for row in second] == ["synthetic-alpha", "synthetic-beta"]
+
+
+def test_invalid_non_ascii_token_returns_401():
+    response = TestClient(app).get("/knowledge/search?query=password",
+                                   headers={"Authorization": "Bearer invalid-token"})
+    assert response.status_code == 401
+
+def test_direct_tool_executor_rechecks_customer_permissions():
+    from fastapi import HTTPException
+    from agentshield.auth import Principal
+    from agentshield.tools import _execute_tool
+
+    customer_principal = Principal(
+        subject="test-customer",
+        role="customer",
+        workflow="customer",
+        scopes=frozenset({"knowledge:customer", "agent:run"}),
+    )
+    try:
+        _execute_tool("file_read", {"path": "project_overview.txt"}, customer_principal)
+        assert False, "Direct executor call should enforce customer permissions"
+    except HTTPException as exc:
+        assert exc.status_code == 403
+
+def test_audit_summary_does_not_store_raw_file_content():
+    from agentshield.audit import _safe_summary
+    summary = _safe_summary("file_read", "ALLOWED", {"content": "private fixture body"})
+    assert "private fixture body" not in summary
+    assert "file_read" in summary

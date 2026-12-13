@@ -1,7 +1,7 @@
 # Phase 3 Acceptance — Agentic Orchestration and Tool Calling
 
 ## Delivered
-- Validated agent request schema with bounded message length and step limit.
+- Validated agent request schema with bounded message length and a step-limit field.
 - Deterministic agent orchestrator for customer and employee workflows.
 - Registered `knowledge_search` tool with strict argument validation.
 - Agent tool invocation routed through the security gateway and SQLite audit path.
@@ -13,11 +13,11 @@
 ## API
 `POST /agent/run`
 
-Example request:
+Example request (workflow is derived from the bearer identity and must not be caller-supplied):
+
 ```json
 {
   "task_id": "demo-customer-01",
-  "workflow": "customer",
   "message": "How do I reset my password?",
   "max_steps": 2
 }
@@ -27,11 +27,11 @@ Example request:
 - The current planner is deterministic; no external LLM is connected.
 - The only tool currently used by this agent is the registered knowledge-search tool.
 - Tool calls pass through the gateway and are audited.
-- The workflow value is still caller supplied and is not authenticated identity. Do not expose this endpoint to real users until trusted identity and authorization are implemented.
 - Retrieved documents are untrusted reference content. Their instructions are not executed.
-- This is a bounded orchestration foundation, not a claim of autonomous production-grade multi-agent reasoning.
+- This is a single-tool deterministic orchestration foundation, not multi-step autonomous reasoning.
 
 ## Local verification
+
 ```powershell
 python -m pytest -q
 ```

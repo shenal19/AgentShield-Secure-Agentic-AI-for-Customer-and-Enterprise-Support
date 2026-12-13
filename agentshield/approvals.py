@@ -9,8 +9,9 @@ from .config import DB_PATH
 
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB_PATH)
+    c = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
     c.row_factory = sqlite3.Row
+    c.execute("PRAGMA busy_timeout=10000")
     return c
 
 
@@ -46,12 +47,13 @@ def create_access_request(resource: str, justification: str, requester_subject: 
 def list_access_requests(status_filter: str | None = None, limit: int = 100) -> list[dict]:
     initialize_approvals()
     with _connect() as c:
+        safe_limit = min(max(limit, 1), 200)
         if status_filter:
             rows = c.execute("SELECT * FROM access_requests WHERE status=? ORDER BY request_id DESC LIMIT ?",
-                             (status_filter, min(max(limit, 1), 200))).fetchall()
+                             (status_filter, safe_limit)).fetchall()
         else:
             rows = c.execute("SELECT * FROM access_requests ORDER BY request_id DESC LIMIT ?",
-                             (min(max(limit, 1), 200),)).fetchall()
+                             (safe_limit,)).fetchall()
     return [dict(r) for r in rows]
 
 
@@ -59,16 +61,18 @@ def decide_access_request(request_id: int, decision: str, note: str, admin_subje
     if decision not in {"APPROVED", "REJECTED"}:
         raise ValueError("Decision must be APPROVED or REJECTED")
     initialize_approvals()
+    now = datetime.now(timezone.utc).isoformat()
     with _connect() as c:
-        row = c.execute("SELECT status FROM access_requests WHERE request_id=?", (request_id,)).fetchone()
-        if row is None:
+        c.execute("BEGIN IMMEDIATE")
+        cur = c.execute("""UPDATE access_requests
+                           SET status=?,decided_at=?,decided_by=?,decision_note=?
+                           WHERE request_id=? AND status='PENDING'""",
+                        (decision, now, admin_subject, note[:300], request_id))
+        if cur.rowcount == 1:
+            return {"status": decision, "request_id": request_id,
+                    "message": "Decision recorded for the demo request. No real system access was changed."}
+        exists = c.execute("SELECT 1 FROM access_requests WHERE request_id=?", (request_id,)).fetchone()
+        if exists is None:
             return {"status": "NOT_FOUND", "request_id": request_id}
-        if row["status"] != "PENDING":
-            return {"status": "CONFLICT", "request_id": request_id,
-                    "message": "Only pending requests can receive a decision"}
-        now = datetime.now(timezone.utc).isoformat()
-        c.execute("""UPDATE access_requests SET status=?,decided_at=?,decided_by=?,decision_note=?
-                     WHERE request_id=? AND status='PENDING'""",
-                  (decision, now, admin_subject, note[:300], request_id))
-        return {"status": decision, "request_id": request_id,
-                "message": "Decision recorded for the demo request. No real system access was changed."}
+        return {"status": "CONFLICT", "request_id": request_id,
+                "message": "Only pending requests can receive a decision"}

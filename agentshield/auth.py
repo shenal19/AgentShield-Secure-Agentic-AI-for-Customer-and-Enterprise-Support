@@ -1,9 +1,9 @@
-"""Environment-backed bearer authentication for the AgentShield PoC."""
+"""Environment-backed bearer authentication for the AgentShield proof of concept."""
 import hmac
 import os
 from dataclasses import dataclass
 from typing import Literal
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 Role = Literal["customer", "employee", "admin"]
@@ -26,9 +26,10 @@ TOKEN_ENV = {
 def authenticate_token(token: str | None) -> Principal:
     if not token:
         raise HTTPException(status_code=401, detail="Bearer token required", headers={"WWW-Authenticate": "Bearer"})
+    token_bytes = token.encode("utf-8")
     for role, env_name in TOKEN_ENV.items():
         expected = os.getenv(env_name, "")
-        if expected and hmac.compare_digest(token, expected):
+        if expected and hmac.compare_digest(token_bytes, expected.encode("utf-8")):
             if role == "customer":
                 return Principal("demo-customer-001", "customer", "customer", frozenset({"knowledge:customer", "agent:run"}))
             if role == "employee":
@@ -48,8 +49,14 @@ def require_admin(principal: Principal = Depends(get_current_principal)) -> Prin
 
 
 def authorize_tool(principal: Principal, tool_name: str, arguments: dict) -> None:
-    """Default-deny authorization; approval decisions are not executable tools."""
+    """Explicit per-role allowlists; admin retains selected demo operations."""
+    admin_tools = {"file_read", "page_search", "db_query", "knowledge_search",
+                   "service_status", "vpn_diagnose", "access_request_draft"}
     if principal.role == "admin":
+        if tool_name not in admin_tools:
+            raise HTTPException(status_code=403, detail="Tool is not permitted for administrators")
+        if tool_name == "knowledge_search" and arguments.get("workflow") not in {"customer", "employee"}:
+            raise HTTPException(status_code=403, detail="Admin must specify a valid workflow")
         return
     if tool_name == "knowledge_search":
         if arguments.get("workflow") != principal.workflow:

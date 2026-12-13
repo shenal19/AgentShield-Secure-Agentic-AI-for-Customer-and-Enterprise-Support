@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY agentshield ./agentshield
 COPY data/fixtures ./data/fixtures
+COPY data/knowledge ./data/knowledge
 
 RUN mkdir -p /app/data/runtime \
     && groupadd --system --gid 10001 agentshield \
