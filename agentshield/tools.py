@@ -78,9 +78,16 @@ TOOL_REGISTRY = {
 
 
 def _execute_tool(name, args, principal):
-    """Internal executor; callers must enter through the policy gateway."""
+    """Internal executor with defense-in-depth authorization.
+
+    Python module privacy is conventional, so enforce the same policy here as
+    in the gateway. Direct calls cannot use an ordinary customer/employee
+    Principal to exercise another role's tools.
+    """
     if principal is None:
         raise PermissionError("A gateway-authorized principal is required")
+    from .auth import authorize_tool
+    authorize_tool(principal, name, args)
     tool = TOOL_REGISTRY.get(name)
     if tool is None:
         raise ValueError("Unknown tool")
