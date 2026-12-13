@@ -40,7 +40,7 @@ def test_gateway_redacts_sensitive_tool_output(monkeypatch):
         "message": "Contact analyst@example.com with Bearer abcdefghijklmnop"
     })
     principal = Principal("admin-test", "admin", None, frozenset({"*"}))
-    result = gateway.handle_call("dlp-test", "file_read", {"path": "demo.txt"}, principal)
+    result = gateway.handle_call("dlp-test", "page_search", {"query": "demo"}, principal)
     assert result["status"] == "ALLOWED"
     assert "analyst@example.com" not in result["result"]["message"]
     assert "abcdefghijklmnop" not in result["result"]["message"]
