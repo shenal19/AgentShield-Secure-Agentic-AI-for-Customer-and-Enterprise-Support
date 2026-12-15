@@ -21,8 +21,14 @@ def test_admin_governance_summary_returns_aggregates_only():
     assert set(payload["approvals"]) == {"PENDING", "APPROVED", "REJECTED"}
     assert "recent_events" in payload
     for event in payload["recent_events"]:
-        assert set(event) == {"event_id", "timestamp", "tool_name", "status", "reason_code", "latency_ms"}
+        required_fields = {"event_id", "timestamp", "tool_name", "status", "reason_code", "latency_ms"}
+        optional_fields = {"destination_host", "destination_path"}
+        assert required_fields.issubset(event)
+        assert set(event).issubset(required_fields | optional_fields)
         assert "arguments_json" not in event
+        if event.get("tool_name") == "resource_gateway":
+            assert event.get("destination_host")
+            assert event.get("destination_path")
 
 
 def test_dashboard_page_does_not_expose_metrics_without_auth():
