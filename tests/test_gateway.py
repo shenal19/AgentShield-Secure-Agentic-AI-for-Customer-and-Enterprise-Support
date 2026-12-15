@@ -9,7 +9,7 @@ admin = TestClient(app, headers={"Authorization": "Bearer test-admin-token"})
 def test_health():
     r = customer.get("/health")
     assert r.status_code == 200
-    assert r.json()["phase"] == 6
+    assert r.json()["phase"] == 7
 
 
 def test_missing_token_rejected():

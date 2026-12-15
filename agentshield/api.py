@@ -1,15 +1,17 @@
 from collections import Counter
+import json
 from contextlib import asynccontextmanager
 from uuid import uuid4
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
-from .schemas import ToolCallRequest, AgentRunRequest, AccessRequestCreate, ApprovalDecision
+from .schemas import ToolCallRequest, AgentRunRequest, AccessRequestCreate, ApprovalDecision, ResourceRequest
 from .gateway import handle_call
 from .audit import initialize, recent_events, log_event
 from .knowledge import search_knowledge
 from .agent import run_agent
 from .auth import Principal, get_current_principal
 from .approvals import initialize_approvals, list_access_requests, decide_access_request
+from .resource_gateway import request_resource
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -17,7 +19,7 @@ async def lifespan(app: FastAPI):
     initialize_approvals()
     yield
 
-app = FastAPI(title="AgentShield Security Gateway", version="0.6.0", lifespan=lifespan)
+app = FastAPI(title="AgentShield Security Gateway", version="0.7.0", lifespan=lifespan)
 
 def deny_access(principal: Principal, endpoint: str, detail: str):
     """Audit authenticated authorization failures without recording credentials."""
@@ -43,7 +45,7 @@ def require_admin_audited(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "phase": 6, "service": "agentshield-gateway"}
+    return {"status": "ok", "phase": 7, "service": "agentshield-gateway"}
 
 @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
 def governance_dashboard():
@@ -60,9 +62,9 @@ input,button{font:inherit;padding:10px;border:1px solid #bbc4d2;border-radius:7p
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e5e8ef;overflow-wrap:anywhere}
 #message{min-height:22px;color:#9a3412}
 </style></head><body>
-<h1>AgentShield Governance</h1><div class="muted">Read-only operational view · Phase 6 · synthetic demo data</div>
+<h1>AgentShield Governance Dashboard</h1><div class="muted">Security operations and audit insights</div>
 <section class="panel"><h2>Administrator authentication</h2>
-<p>Enter the admin demo bearer token. It is held in this page's memory and sent only to this AgentShield API.</p>
+<p>Enter your administrator bearer token. It is held in this page's memory and sent only to this AgentShield API.</p>
 <input id="token" type="password" autocomplete="off" placeholder="Admin bearer token">
 <button id="load">Load governance metrics</button><p id="message" role="status"></p></section>
 <section class="panel"><h2>Security overview</h2><div id="metrics" class="metrics"><div class="muted">Authenticate to load metrics.</div></div></section>
@@ -82,7 +84,7 @@ byId("load").addEventListener("click",async()=>{
   const metrics=byId("metrics");metrics.replaceChildren();
   [["Events",data.total_events],["Allowed",data.allowed_events],["Blocked",data.blocked_events],["Pending approvals",data.approvals.PENDING],["Approved",data.approvals.APPROVED],["Rejected",data.approvals.REJECTED]].forEach(([label,value])=>{const card=document.createElement("div");card.className="metric";const name=document.createElement("div");name.className="muted";name.textContent=label;const val=document.createElement("div");val.className="value";val.textContent=String(value);card.append(name,val);metrics.appendChild(card)});
   const breakdown=byId("breakdown");breakdown.replaceChildren();const reasons=Object.entries(data.reason_counts).map(([k,v])=>[k,v]);const statuses=Object.entries(data.tool_counts).map(([k,v])=>[k,v]);breakdown.append(table(reasons,["Decision reason","Count"]));breakdown.append(table(statuses,["Tool","Count"]));
-  const events=byId("events");events.replaceChildren();events.append(table(data.recent_events.map(e=>[e.timestamp,e.tool_name,e.status,e.reason_code,e.latency_ms+" ms"]),["Timestamp","Tool","Status","Reason","Latency"]));
+  const events=byId("events");events.replaceChildren();events.append(table(data.recent_events.map(e=>[e.timestamp,e.tool_name,e.destination_host||"—",e.destination_path||"—",e.status,e.reason_code,e.latency_ms+" ms"]),["Timestamp","Tool","Destination host","Path","Status","Reason","Latency"]));
  }catch(error){byId("message").textContent=error.message;}
 });
 </script></body></html>""")
@@ -165,7 +167,11 @@ def governance_summary(principal: Principal = Depends(require_admin_audited)):
         "tool_counts": dict(tool_counts),
         "approvals": {key: approval_counts.get(key, 0) for key in ("PENDING", "APPROVED", "REJECTED")},
         "recent_events": [
-            {key: event[key] for key in ("event_id", "timestamp", "tool_name", "status", "reason_code", "latency_ms")}
+            {
+                **{key: event[key] for key in ("event_id", "timestamp", "tool_name", "status", "reason_code", "latency_ms")},
+                "destination_host": json.loads(event.get("arguments_json") or "{}").get("destination_host"),
+                "destination_path": json.loads(event.get("arguments_json") or "{}").get("path"),
+            }
             for event in events[:20]
         ],
         "note": "Counts cover the most recent 500 audit events and 200 synthetic approval requests."
@@ -175,3 +181,9 @@ def governance_summary(principal: Principal = Depends(require_admin_audited)):
 def events(limit: int = Query(default=100, ge=1, le=500),
            principal: Principal = Depends(require_admin_audited)):
     return {"events": recent_events(limit)}
+
+
+@app.post("/agent/resource-request")
+def agent_resource_request(req: ResourceRequest, principal: Principal = Depends(get_current_principal)):
+    """Agent-to-resource boundary: the resource gateway audits and checks every identity."""
+    return request_resource(req.task_id, req.url, req.query, principal)
